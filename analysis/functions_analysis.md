@@ -374,7 +374,7 @@ consumers <- detected_functions %>%
 # 5. Match potential producer-consumer pairs
 candidate_links <- producers %>%
   inner_join(consumers, by = "metabolite") %>%
-  filter(producer != consumer) %>%
+  # filter(producer != consumer) %>%
   distinct() %>%
   arrange(metabolite, producer, consumer)
 ```
@@ -444,20 +444,20 @@ relationship_summary <- candidate_links %>%
 relationship_summary
 ```
 
-    ## # A tibble: 56 × 5
+    ## # A tibble: 64 × 5
     ##    producer        consumer         metabolites  n_metabolites n_candidate_links
     ##    <chr>           <chr>            <chr>                <int>             <int>
-    ##  1 chitinophaga    koribacteraceae  acetate; Co…            20               176
-    ##  2 chitinophaga    parvibaculum     acetate; ad…            23               209
-    ##  3 chitinophaga    propionicimonas  acetate; ac…            13                64
-    ##  4 chitinophaga    rhodomicrobium   acetate; AD…            24               301
-    ##  5 chitinophaga    rhodopseudomonas acetate; AD…            23               436
-    ##  6 chitinophaga    sporomusa        acetate; ac…            15               107
-    ##  7 chitinophaga    terracidiphilus  acetate; Co…            14                95
-    ##  8 koribacteraceae chitinophaga     acetate; ac…            20               164
-    ##  9 koribacteraceae parvibaculum     acetate; e-…            21               233
-    ## 10 koribacteraceae propionicimonas  acetate; ac…            15                90
-    ## # ℹ 46 more rows
+    ##  1 chitinophaga    chitinophaga     acetate; ac…            22               144
+    ##  2 chitinophaga    koribacteraceae  acetate; Co…            20               176
+    ##  3 chitinophaga    parvibaculum     acetate; ad…            23               209
+    ##  4 chitinophaga    propionicimonas  acetate; ac…            13                64
+    ##  5 chitinophaga    rhodomicrobium   acetate; AD…            24               301
+    ##  6 chitinophaga    rhodopseudomonas acetate; AD…            23               436
+    ##  7 chitinophaga    sporomusa        acetate; ac…            15               107
+    ##  8 chitinophaga    terracidiphilus  acetate; Co…            14                95
+    ##  9 koribacteraceae chitinophaga     acetate; ac…            20               164
+    ## 10 koribacteraceae koribacteraceae  acetate; e-…            20               203
+    ## # ℹ 54 more rows
 
 ``` r
 ggplot(
@@ -722,4 +722,88 @@ all_interesting_links <- bind_rows(
 
 all_interesting_links %>% 
     write.csv("../data/metabolites_of_interest.csv", row.names = FALSE)
+
+all_interesting_links
 ```
+
+    ## # A tibble: 21 × 5
+    ##    metabolite                      producer consumer analyses_matched n_analyses
+    ##    <chr>                           <chr>    <chr>    <chr>                 <int>
+    ##  1 NH3                             parviba… koribac… unique_consumer           1
+    ##  2 NH3                             rhodomi… koribac… unique_consumer           1
+    ##  3 NH3                             rhodops… koribac… unique_consumer           1
+    ##  4 NH3                             sporomu… koribac… unique_consumer           1
+    ##  5 [SoxY protein]-S-(2-sulfodisul… rhodomi… rhodops… unique_consumer           1
+    ##  6 [SoxY protein]-S-sulfanyl-L-cy… rhodops… rhodomi… unique_producer           1
+    ##  7 [SoxY protein]-S-sulfosulfanyl… rhodomi… rhodops… unique_consumer           1
+    ##  8 adenylyl sulfate                chitino… parviba… unique_consumer           1
+    ##  9 adenylyl sulfate                rhodomi… parviba… unique_consumer           1
+    ## 10 adenylyl sulfate                rhodops… parviba… unique_consumer           1
+    ## # ℹ 11 more rows
+
+``` r
+# all_interesting_links
+
+# df_HMMHitNum
+
+presence_ko_long <- df_HMMHitNum %>%
+  select(
+    category,
+    gene_function,
+    gene_abbreviation,
+    substrate,
+    ends_with("_hmm_presence"),
+    corresponding_ko
+  ) %>%
+  pivot_longer(
+    cols = ends_with("_hmm_presence"),
+    names_to = "microbe",
+    names_pattern = "(.*)_hmm_presence",
+    values_to = "presence"
+  ) %>%
+  mutate(
+    presence = as.integer(presence == "Present")
+  )
+
+result <- presence_ko_long %>%
+  mutate(substrate_match = substrate) %>%
+  separate_longer_delim(substrate_match, delim = ";") %>%
+  mutate(substrate_match = trimws(substrate_match)) %>%
+  distinct(microbe, substrate_match, .keep_all = TRUE) %>%
+  inner_join(
+    all_interesting_links,
+    by = c("substrate_match" = "metabolite", "microbe" = "consumer")
+  ) %>%
+  filter(presence == 1)
+
+result %>% write.csv("../data/interesting_functions.csv")
+```
+
+``` r
+all_interesting_links <-
+  presence_ko_long %>%
+  mutate(substrate_match = substrate) %>%
+  separate_longer_delim(substrate_match, delim = ";") %>%
+  mutate(substrate_match = trimws(substrate_match)) %>%
+  distinct(microbe, substrate_match, .keep_all = TRUE) %>%
+  right_join(
+    all_interesting_links,
+    by = c("substrate_match" = "metabolite", "microbe" = "consumer")
+  )
+
+all_interesting_links %>% filter(presence == 1)
+```
+
+    ## # A tibble: 8 × 11
+    ##   category    gene_function gene_abbreviation substrate corresponding_ko microbe
+    ##   <chr>       <chr>         <chr>             <chr>     <chr>            <chr>  
+    ## 1 Fermentati… Pyruvate oxi… porA              pyruvate… K00169           sporom…
+    ## 2 Fermentati… Pyruvate oxi… porA              pyruvate… K00169           sporom…
+    ## 3 Fermentati… Pyruvate oxi… porA              pyruvate… K00169           sporom…
+    ## 4 Fermentati… Pyruvate oxi… porA              pyruvate… K00169           sporom…
+    ## 5 Fermentati… Pyruvate oxi… porA              pyruvate… K00169           sporom…
+    ## 6 Sulfur cyc… Thiosulfate … soxB              [SoxY pr… K17224           rhodop…
+    ## 7 Sulfur cyc… Thiosulfate … soxB              [SoxY pr… K17224           rhodop…
+    ## 8 Sulfur cyc… Dissimilator… soxA              [SoxY pr… K17222           rhodom…
+    ## # ℹ 5 more variables: presence <int>, substrate_match <chr>, producer <chr>,
+    ## #   analyses_matched <chr>, n_analyses <int>

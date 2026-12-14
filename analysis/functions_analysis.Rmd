@@ -254,7 +254,7 @@ consumers <- detected_functions %>%
 # 5. Match potential producer-consumer pairs
 candidate_links <- producers %>%
   inner_join(consumers, by = "metabolite") %>%
-  filter(producer != consumer) %>%
+  # filter(producer != consumer) %>%
   distinct() %>%
   arrange(metabolite, producer, consumer)
 
