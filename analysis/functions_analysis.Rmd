@@ -514,5 +514,62 @@ all_interesting_links <- bind_rows(
 
 all_interesting_links %>% 
     write.csv("../data/metabolites_of_interest.csv", row.names = FALSE)
+
+all_interesting_links
 ```
+
+```{r}
+# all_interesting_links
+
+# df_HMMHitNum
+
+presence_ko_long <- df_HMMHitNum %>%
+  select(
+    category,
+    gene_function,
+    gene_abbreviation,
+    substrate,
+    ends_with("_hmm_presence"),
+    corresponding_ko
+  ) %>%
+  pivot_longer(
+    cols = ends_with("_hmm_presence"),
+    names_to = "microbe",
+    names_pattern = "(.*)_hmm_presence",
+    values_to = "presence"
+  ) %>%
+  mutate(
+    presence = as.integer(presence == "Present")
+  )
+
+result <- presence_ko_long %>%
+  mutate(substrate_match = substrate) %>%
+  separate_longer_delim(substrate_match, delim = ";") %>%
+  mutate(substrate_match = trimws(substrate_match)) %>%
+  distinct(microbe, substrate_match, .keep_all = TRUE) %>%
+  inner_join(
+    all_interesting_links,
+    by = c("substrate_match" = "metabolite", "microbe" = "consumer")
+  ) %>%
+  filter(presence == 1)
+
+result %>% write.csv("../data/interesting_functions.csv")
+```
+
+```{r}
+all_interesting_links <-
+  presence_ko_long %>%
+  mutate(substrate_match = substrate) %>%
+  separate_longer_delim(substrate_match, delim = ";") %>%
+  mutate(substrate_match = trimws(substrate_match)) %>%
+  distinct(microbe, substrate_match, .keep_all = TRUE) %>%
+  right_join(
+    all_interesting_links,
+    by = c("substrate_match" = "metabolite", "microbe" = "consumer")
+  )
+
+all_interesting_links %>% filter(presence == 1)
+```
+
+
 
