@@ -4,6 +4,8 @@ Karis Moon
 2026-12-13
 
 - [Import data](#import-data)
+- [Find metabolite contributions for each
+  microbe](#find-metabolite-contributions-for-each-microbe)
 
 # Import data
 
@@ -40,6 +42,8 @@ microbes <- c(
   "terracidiphilus"
 )
 ```
+
+# Find metabolite contributions for each microbe
 
 ``` r
 df_products <-

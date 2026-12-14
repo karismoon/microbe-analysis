@@ -42,6 +42,7 @@ microbes <- c(
 )
 ```
 
+# Find metabolite contributions for each microbe
 ```{r}
 df_products <-
   df_HMMHitNum %>% 
