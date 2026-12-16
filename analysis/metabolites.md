@@ -92,3 +92,31 @@ df_products
     ## 6 sporomusa                                 55              0.110 
     ## 7 terracidiphilus                           46              0.0918
     ## 8 propionicimonas                           35              0.0699
+
+``` r
+# glimpse(df_HMMHitNum)
+
+df_HMMHitNum %>% 
+  select(contains("_presence")) %>%
+  summarize(
+    chitinophaga = sum(chitinophaga_hmm_presence == "Present"),
+    koribacteraceae = sum(koribacteraceae_hmm_presence == "Present"),
+    parvibaculum = sum(parvibaculum_hmm_presence == "Present"),
+    propionicimonas = sum(propionicimonas_hmm_presence == "Present"),
+    rhodomicrobium = sum(rhodomicrobium_hmm_presence == "Present"),
+    rhodopseudomonas = sum(rhodopseudomonas_hmm_presence == "Present"),
+    sporomusa = sum(sporomusa_hmm_presence == "Present"),
+    terracidiphilus = sum(terracidiphilus_hmm_presence == "Present")
+  ) %>% 
+  pivot_longer(
+    cols = everything(),
+    names_to = "microbe",
+    values_to = "counts"
+  ) %>% 
+  mutate(microbe = fct_reorder(microbe, counts)) %>% 
+  ggplot(aes(microbe, counts)) +
+  geom_col() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust=1))
+```
+
+![](metabolites_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
